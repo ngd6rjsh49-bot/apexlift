@@ -176,11 +176,39 @@ export interface FoodLogEntry {
   carbsG: number;
   fatG: number;
   time: string;
+  mealType?: MealType;
+}
+
+export type MealType = 'Ontbijt' | 'Lunch' | 'Diner' | 'Snack / Shake' | 'Pre/Post Workout';
+
+export interface FavoriteMeal {
+  id: string;
+  name: string;
+  calories: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  basePortion?: number; // e.g. 1.0 or 100g
+  portionUnit?: string;
+  mealType?: MealType;
+}
+
+export interface MacroTargetRange {
+  minCalories?: number;
+  maxCalories?: number;
+  minProteinG?: number;
+  maxProteinG?: number;
+  minCarbsG?: number;
+  maxCarbsG?: number;
+  minFatG?: number;
+  maxFatG?: number;
 }
 
 export interface NutritionState {
   profile: NutritionProfile;
+  targetRange?: MacroTargetRange;
   logs: FoodLogEntry[];
+  favorites?: FavoriteMeal[];
 }
 
 export interface AppSettings {

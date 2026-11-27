@@ -810,6 +810,21 @@ export default function App() {
                 },
               }))
             }
+            onUpdateTargetRange={(patch) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: {
+                  ...(prev.nutrition ?? {
+                    profile: { goal: 'lean_bulk', heightCm: 180, age: 26, activityMultiplier: 1.55, proteinPerKg: 2.0, fatPct: 0.25 },
+                    logs: [],
+                  }),
+                  targetRange: {
+                    ...(prev.nutrition?.targetRange ?? {}),
+                    ...patch,
+                  },
+                },
+              }))
+            }
             onAddFood={(entry: Omit<FoodLogEntry, 'id'>) =>
               setState((prev) => ({
                 ...prev,
@@ -822,12 +837,79 @@ export default function App() {
                 },
               }))
             }
+            onUpdateFood={(entry: FoodLogEntry) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: prev.nutrition
+                  ? {
+                      ...prev.nutrition,
+                      logs: prev.nutrition.logs.map((l) => (l.id === entry.id ? entry : l)),
+                    }
+                  : prev.nutrition,
+              }))
+            }
             onDeleteFood={(id: string) =>
               setState((prev) => ({
                 ...prev,
                 nutrition: prev.nutrition
                   ? { ...prev.nutrition, logs: prev.nutrition.logs.filter((l) => l.id !== id) }
                   : prev.nutrition,
+              }))
+            }
+            onRestoreFoods={(entries: FoodLogEntry[]) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: prev.nutrition
+                  ? { ...prev.nutrition, logs: [...prev.nutrition.logs, ...entries] }
+                  : prev.nutrition,
+              }))
+            }
+            onAddFavorite={(fav) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: {
+                  ...(prev.nutrition ?? {
+                    profile: { goal: 'lean_bulk', heightCm: 180, age: 26, activityMultiplier: 1.55, proteinPerKg: 2.0, fatPct: 0.25 },
+                    logs: [],
+                  }),
+                  favorites: [...(prev.nutrition?.favorites ?? []), { ...fav, id: `fav-${Date.now()}` }],
+                },
+              }))
+            }
+            onDeleteFavorite={(id: string) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: prev.nutrition
+                  ? {
+                      ...prev.nutrition,
+                      favorites: (prev.nutrition.favorites ?? []).filter((f) => f.id !== id),
+                    }
+                  : prev.nutrition,
+              }))
+            }
+            onCopyDayLogs={(fromDate: string, toDate: string) =>
+              setState((prev) => {
+                if (!prev.nutrition) return prev;
+                const sourceLogs = prev.nutrition.logs.filter((l) => l.date === fromDate);
+                if (sourceLogs.length === 0) return prev;
+                const cloned = sourceLogs.map((l, i) => ({
+                  ...l,
+                  id: `food-copied-${Date.now()}-${i}`,
+                  date: toDate,
+                }));
+                return {
+                  ...prev,
+                  nutrition: {
+                    ...prev.nutrition,
+                    logs: [...prev.nutrition.logs, ...cloned],
+                  },
+                };
+              })
+            }
+            onImportNutritionState={(importedState) =>
+              setState((prev) => ({
+                ...prev,
+                nutrition: importedState,
               }))
             }
           />

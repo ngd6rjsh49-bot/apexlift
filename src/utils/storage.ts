@@ -32,11 +32,24 @@ export function loadStateSync(): AppState {
       const parsed = JSON.parse(raw) as AppState;
       if (parsed && parsed.seeded && Array.isArray(parsed.workoutHistory)) {
         const fallback = buildInitialAppState();
+        const defaultNutrition = fallback.nutrition!;
+        const currentNutrition = parsed.nutrition;
         return {
           ...fallback,
           ...parsed,
           customExerciseMuscles: parsed.customExerciseMuscles ?? {},
-          nutrition: parsed.nutrition ?? fallback.nutrition,
+          nutrition: currentNutrition
+            ? {
+                ...defaultNutrition,
+                ...currentNutrition,
+                profile: currentNutrition.profile ?? defaultNutrition.profile,
+                logs: currentNutrition.logs ?? defaultNutrition.logs,
+                favorites:
+                  currentNutrition.favorites && currentNutrition.favorites.length > 0
+                    ? currentNutrition.favorites
+                    : defaultNutrition.favorites ?? [],
+              }
+            : defaultNutrition,
         };
       }
     }
@@ -58,7 +71,32 @@ export async function loadStateFromIDB(): Promise<AppState | null> {
       const tx = db.transaction(STORE_NAME, 'readonly');
       const store = tx.objectStore(STORE_NAME);
       const req = store.get(STATE_KEY);
-      req.onsuccess = () => resolve((req.result as AppState) ?? null);
+      req.onsuccess = () => {
+        const result = (req.result as AppState) ?? null;
+        if (result && result.seeded) {
+          const fallback = buildInitialAppState();
+          const defaultNutrition = fallback.nutrition!;
+          const currentNutrition = result.nutrition;
+          resolve({
+            ...fallback,
+            ...result,
+            nutrition: currentNutrition
+              ? {
+                  ...defaultNutrition,
+                  ...currentNutrition,
+                  profile: currentNutrition.profile ?? defaultNutrition.profile,
+                  logs: currentNutrition.logs ?? defaultNutrition.logs,
+                  favorites:
+                    currentNutrition.favorites && currentNutrition.favorites.length > 0
+                      ? currentNutrition.favorites
+                      : defaultNutrition.favorites ?? [],
+                }
+              : defaultNutrition,
+          });
+        } else {
+          resolve(result);
+        }
+      };
       req.onerror = () => reject(req.error);
     });
   } catch {
